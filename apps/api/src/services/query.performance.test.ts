@@ -14,7 +14,7 @@ import { getHomeFeed } from "./feed.service";
 import { batchLoadPostCounts } from "./post-counts";
 import { getUser } from "./users.service";
 
-const queryCounter = createQueryCounter(client as Parameters<typeof createQueryCounter>[0]);
+let queryCounter: ReturnType<typeof createQueryCounter>;
 
 /** Documented pre-fix query counts (N+1 per-post pattern) */
 const BEFORE_QUERY_COUNTS = {
@@ -32,7 +32,7 @@ const AFTER_QUERY_COUNTS = {
 
 describe("Query performance", () => {
 	beforeEach(() => {
-		queryCounter.reset();
+		queryCounter = createQueryCounter(client as Parameters<typeof createQueryCounter>[0]);
 	});
 
 	describe("documented query counts", () => {

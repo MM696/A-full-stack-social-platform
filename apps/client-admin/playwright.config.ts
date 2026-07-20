@@ -4,10 +4,11 @@ export default defineConfig({
 	testDir: "./tests/e2e",
 	timeout: 60000,
 	globalSetup: "./tests/e2e/global-setup.ts",
-	fullyParallel: true,
+	// E2E tests share one seeded SQLite database via the dev API — parallel workers race on the same rows.
+	fullyParallel: false,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
-	workers: process.env.CI ? 1 : undefined,
+	workers: 1,
 	reporter: "html",
 	use: {
 		baseURL: "http://localhost:3002",
