@@ -13,6 +13,7 @@ import {
 } from "@chirp/proto";
 import { ChannelCredentials } from "@grpc/grpc-js";
 import { GrpcTransport } from "@protobuf-ts/grpc-transport";
+import { traceInterceptor } from "./trace";
 
 export interface ChirpClientConfig {
 	host: string;
@@ -47,6 +48,7 @@ export function createChirpClient(config: ChirpClientConfig): ChirpClient {
 	const transport = new GrpcTransport({
 		host,
 		channelCredentials,
+		interceptors: [traceInterceptor],
 	});
 
 	return {
