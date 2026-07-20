@@ -26,6 +26,7 @@ describe("AuthService", () => {
 			expect(user?.email).toBe("new@example.com");
 			expect(user?.username).toBe("newuser");
 			expect(user?.role).toBe("user");
+			expect(user?.passwordHash).toMatch(/^\$2[aby]\$/);
 		});
 
 		it("rejects duplicate email", async () => {

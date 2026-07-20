@@ -5,6 +5,8 @@ export interface SessionData {
 	userId: string;
 	username: string;
 	role: "user" | "admin" | "moderator";
+	/** API-issued JWT forwarded to gRPC — never minted by the client */
+	sessionToken: string;
 }
 
 /**

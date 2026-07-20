@@ -1,4 +1,7 @@
+import bcrypt from "bcrypt";
 import { createHash } from "crypto";
+
+const BCRYPT_ROUNDS = 12;
 
 /**
  * Generate a simple ID
@@ -8,20 +11,38 @@ export function generateId(): string {
 }
 
 /**
- * Hash password using SHA-256 (in production, use bcrypt)
+ * Legacy SHA-256 password hash (vulnerable — kept only for migration verification).
+ * Used a static salt, making hashes deterministic and trivially crackable via rainbow tables.
  */
-export async function hashPassword(password: string): Promise<string> {
+export async function hashPasswordLegacy(password: string): Promise<string> {
 	const hash = createHash("sha256");
 	hash.update(password + "salt");
 	return hash.digest("hex");
 }
 
 /**
- * Verify password against hash
+ * Returns true if the stored hash uses the legacy SHA-256 format (64-char hex).
+ */
+export function isLegacyPasswordHash(hashedPassword: string): boolean {
+	return /^[a-f0-9]{64}$/i.test(hashedPassword);
+}
+
+/**
+ * Hash password using bcrypt with a per-password salt.
+ */
+export async function hashPassword(password: string): Promise<string> {
+	return bcrypt.hash(password, BCRYPT_ROUNDS);
+}
+
+/**
+ * Verify password against hash. Supports legacy SHA-256 hashes for backwards-compatible migration.
  */
 export async function verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
-	const hash = await hashPassword(password);
-	return hash === hashedPassword;
+	if (isLegacyPasswordHash(hashedPassword)) {
+		const legacyHash = await hashPasswordLegacy(password);
+		return legacyHash === hashedPassword;
+	}
+	return bcrypt.compare(password, hashedPassword);
 }
 
 /**
