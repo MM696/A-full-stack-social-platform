@@ -47,18 +47,25 @@ export function BookmarkButton({ postId, initialBookmarked = false }: BookmarkBu
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		loadBookmarkStatus();
-	}, [postId]);
+		let cancelled = false;
 
-	const loadBookmarkStatus = async () => {
-		try {
-			const status = await getBookmarkStatus({ data: postId });
-			setBookmarked(status.bookmarked);
-		} catch (error) {
-			// User might not be logged in
-			console.error("Failed to load bookmark status:", error);
+		async function loadBookmarkStatus() {
+			try {
+				const status = await getBookmarkStatus({ data: postId });
+				if (!cancelled) {
+					setBookmarked(status.bookmarked);
+				}
+			} catch (error) {
+				// User might not be logged in
+				console.error("Failed to load bookmark status:", error);
+			}
 		}
-	};
+
+		loadBookmarkStatus();
+		return () => {
+			cancelled = true;
+		};
+	}, [postId]);
 
 	const handleToggle = async () => {
 		if (loading) return;

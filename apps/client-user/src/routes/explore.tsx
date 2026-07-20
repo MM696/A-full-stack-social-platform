@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createFileRoute } from "@tanstack/react-router";
 import { Compass } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PostList } from "../components/posts/PostList";
 import { getCurrentUser } from "../server/functions/auth";
 import { getExploreFeed } from "../server/functions/feed";
@@ -62,11 +62,7 @@ function ExplorePage() {
 	const [user, setUser] = useState<any>(null);
 	const [loading, setLoading] = useState(true);
 
-	useEffect(() => {
-		loadData();
-	}, []);
-
-	const loadData = async () => {
+	const loadData = useCallback(async () => {
 		try {
 			const [currentUser, feedPosts] = await Promise.all([
 				getCurrentUser(),
@@ -79,7 +75,11 @@ function ExplorePage() {
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, []);
+
+	useEffect(() => {
+		loadData();
+	}, [loadData]);
 
 	return (
 		<div {...stylex.props(styles.container)}>

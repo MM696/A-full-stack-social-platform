@@ -1,5 +1,6 @@
 {
 	"$schema": "https://turbo.build/schema.json",
+	"globalDependencies": ["biome.json", "pnpm-lock.yaml", "packages/proto/protos/**"],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],
@@ -9,31 +10,38 @@
 			"cache": false,
 			"persistent": true
 		},
-		"lint": {
-			"dependsOn": ["^build"]
-		},
+		"lint": {},
 		"typecheck": {
-			"dependsOn": ["^build"]
+			"dependsOn": ["^build", "^typecheck", "routes:generate"]
 		},
 		"test": {
 			"dependsOn": ["^build"],
 			"outputs": ["coverage/**"]
 		},
 		"test:unit": {
-			"dependsOn": ["^build"],
-			"outputs": ["coverage/**"]
+			"dependsOn": ["^build"]
 		},
 		"test:integration": {
 			"dependsOn": ["^build"]
 		},
 		"test:e2e": {
-			"dependsOn": ["build"]
+			"dependsOn": ["build"],
+			"cache": false
 		},
 		"proto:generate": {
 			"outputs": ["generated/**"]
 		},
-		"db:generate": {},
-		"db:migrate": {},
-		"db:seed": {}
+		"routes:generate": {
+			"outputs": ["src/routeTree.gen.ts"]
+		},
+		"db:generate": {
+			"cache": false
+		},
+		"db:migrate": {
+			"cache": false
+		},
+		"db:seed": {
+			"cache": false
+		}
 	}
 }

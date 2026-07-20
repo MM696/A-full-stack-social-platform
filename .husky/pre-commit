@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/common.sh"
+
+pnpm exec lint-staged
+
+# Typecheck only packages touched by staged changes (fast, scoped validation).
+pnpm exec turbo run typecheck --filter=...[HEAD] --continue=dependencies-successful

@@ -1,4 +1,4 @@
-import type { FinishedUnaryCall, RpcInterceptor, RpcMetadata, RpcOptions, UnaryCall } from "@protobuf-ts/runtime-rpc";
+import type { RpcInterceptor, RpcMetadata, RpcOptions, UnaryCall } from "@protobuf-ts/runtime-rpc";
 import { TRACE_HEADER } from "./trace-constants";
 
 let lastTraceId: string | undefined;
@@ -21,12 +21,13 @@ export function readTraceId(headers?: RpcMetadata, trailers?: RpcMetadata): stri
 	return undefined;
 }
 
-function captureTraceId(call: Promise<FinishedUnaryCall<unknown, unknown>>): UnaryCall<unknown, unknown> {
-	const wrapped = call.then((finished) => {
+function captureTraceId<I extends object, O extends object>(
+	call: UnaryCall<I, O>,
+): UnaryCall<I, O> {
+	void call.then((finished) => {
 		lastTraceId = readTraceId(finished.headers, finished.trailers);
-		return finished;
 	});
-	return wrapped as unknown as UnaryCall<unknown, unknown>;
+	return call;
 }
 
 /** Client interceptor that captures x-trace-id from API responses. */

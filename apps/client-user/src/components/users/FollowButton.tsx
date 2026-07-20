@@ -81,17 +81,24 @@ export function FollowButton({ username }: { username: string }) {
 	const [isHovered, setIsHovered] = useState(false);
 
 	useEffect(() => {
-		loadFollowStatus();
-	}, [username]);
+		let cancelled = false;
 
-	const loadFollowStatus = async () => {
-		try {
-			const status = await getFollowStatus({ data: username });
-			setFollowing(status.following);
-		} catch (error) {
-			console.error("Failed to load follow status:", error);
+		async function loadFollowStatus() {
+			try {
+				const status = await getFollowStatus({ data: username });
+				if (!cancelled) {
+					setFollowing(status.following);
+				}
+			} catch (error) {
+				console.error("Failed to load follow status:", error);
+			}
 		}
-	};
+
+		loadFollowStatus();
+		return () => {
+			cancelled = true;
+		};
+	}, [username]);
 
 	const handleToggle = async () => {
 		if (loading) return;
@@ -129,19 +136,17 @@ export function FollowButton({ username }: { username: string }) {
 					<span>Loading...</span>
 				</>
 			) : following ? (
-				<>
-					{isHovered ? (
-						<>
-							<UserPlus {...stylex.props(styles.icon)} />
-							<span>Unfollow</span>
-						</>
-					) : (
-						<>
-							<UserCheck {...stylex.props(styles.icon)} />
-							<span>Following</span>
-						</>
-					)}
-				</>
+				isHovered ? (
+					<>
+						<UserPlus {...stylex.props(styles.icon)} />
+						<span>Unfollow</span>
+					</>
+				) : (
+					<>
+						<UserCheck {...stylex.props(styles.icon)} />
+						<span>Following</span>
+					</>
+				)
 			) : (
 				<>
 					<UserPlus {...stylex.props(styles.icon)} />

@@ -11,6 +11,7 @@
 		"dev:api": "turbo run dev --filter=@chirp/api",
 		"lint": "turbo run lint",
 		"lint:fix": "biome check --write .",
+		"prepare": "husky",
 		"format": "biome format --write .",
 		"typecheck": "turbo run typecheck",
 		"test": "turbo run test",
@@ -27,8 +28,13 @@
 		"@biomejs/biome": "^2.3.11",
 		"@playwright/test": "^1.57.0",
 		"@faker-js/faker": "^9.3.0",
+		"husky": "^9.1.7",
+		"lint-staged": "^15.4.3",
 		"turbo": "^2.3.3",
 		"typescript": "^5.7.2",
 		"vitest": "^3.0.5"
+	},
+	"lint-staged": {
+		"*.{ts,tsx,js,jsx,json}": "biome check --write --no-errors-on-unmatched"
 	}
 }

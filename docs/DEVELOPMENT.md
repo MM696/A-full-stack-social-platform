@@ -1,0 +1,46 @@
+# Developer Setup
+
+## Prerequisites
+
+Node.js 22+, pnpm 9 (`corepack enable`), Git.
+
+## First-time setup
+
+```bash
+git clone <repo-url> && cd llm-web-refactoring-test-MM696
+corepack enable && pnpm install
+pnpm run proto:generate
+pnpm exec turbo run routes:generate --filter=@chirp/client-user --filter=@chirp/client-admin
+pnpm run db:generate && pnpm run db:migrate && pnpm run db:seed
+```
+
+Husky installs the pre-commit hook automatically via `pnpm install`.
+
+## Daily development
+
+```bash
+pnpm run dev          # API (3001) + user (3000) + admin (3002)
+pnpm run dev:api      # API only | dev:user | dev:admin for single apps
+```
+
+Seed logins: `alice@test.com` / `password123`, admin `admin@chirp.com` / `admin123`.
+
+## Validation
+
+```bash
+pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run build
+pnpm exec turbo run build --affected   # changed packages + dependents only
+```
+
+Pre-commit: Biome on staged files + typecheck for affected packages.
+
+## CI
+
+PRs run install → proto/routes generate → lint → typecheck → unit tests → build (`--affected`).
+
+## Reset
+
+```bash
+pnpm run clean && rm -f chirp.db* && pnpm install && pnpm run proto:generate
+pnpm run db:migrate && pnpm run db:seed
+```

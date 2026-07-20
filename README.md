@@ -14,6 +14,8 @@ Chirp is a full-stack monorepo application with:
 
 ## Quick Start
 
+See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for setup, validation, and CI details.
+
 ```bash
 # Install dependencies
 pnpm install

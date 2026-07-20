@@ -31,7 +31,11 @@ function resolveTraceId(context?: ServerCallContext): string {
 
 /** Creates gRPC call contexts with trace ID in response trailers. */
 export function createTracedContextFactory() {
-	return (serviceInfo: Parameters<typeof createContext>[0], methodInfo: Parameters<typeof createContext>[1], call: Parameters<typeof createContext>[2]) => {
+	return (
+		serviceInfo: Parameters<typeof createContext>[0],
+		methodInfo: Parameters<typeof createContext>[1],
+		call: Parameters<typeof createContext>[2],
+	) => {
 		const ctx = createContext(serviceInfo, methodInfo, call);
 		const incoming = ctx.headers[TRACE_HEADER];
 		const traceId =
@@ -45,7 +49,11 @@ export function createTracedContextFactory() {
 	};
 }
 
-function wrapHandlerMethod(serviceName: string, methodName: string, handler: HandlerMethod): HandlerMethod {
+function wrapHandlerMethod(
+	serviceName: string,
+	methodName: string,
+	handler: HandlerMethod,
+): HandlerMethod {
 	return async (request: unknown, context?: ServerCallContext) => {
 		const traceId = resolveTraceId(context);
 
@@ -81,10 +89,10 @@ function wrapHandlerMethod(serviceName: string, methodName: string, handler: Han
 }
 
 /** Wrap every method on a gRPC handler with tracing, logging, and error normalization. */
-export function wrapHandlerService<T extends Record<string, HandlerMethod>>(serviceName: string, handler: T): T {
+export function wrapHandlerService<T extends object>(serviceName: string, handler: T): T {
 	const wrapped = {} as T;
 
-	for (const [methodName, method] of Object.entries(handler)) {
+	for (const [methodName, method] of Object.entries(handler as Record<string, unknown>)) {
 		if (typeof method === "function") {
 			wrapped[methodName as keyof T] = wrapHandlerMethod(
 				serviceName,
