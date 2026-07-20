@@ -9,6 +9,7 @@ Node.js 22+, pnpm 9 (`corepack enable`), Git.
 ```bash
 git clone <repo-url> && cd llm-web-refactoring-test-MM696
 corepack enable && pnpm install
+pnpm exec playwright install chromium
 pnpm run proto:generate
 pnpm exec turbo run routes:generate --filter=@chirp/client-user --filter=@chirp/client-admin
 pnpm run db:generate && pnpm run db:migrate && pnpm run db:seed
