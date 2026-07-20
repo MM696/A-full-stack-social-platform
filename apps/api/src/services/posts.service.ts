@@ -1,9 +1,10 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "../db";
 import { processMentions } from "./mentions.service";
+import { attachPostCounts, batchLoadPostCounts, loadPostCounts } from "./post-counts";
 import { generateId } from "./utils";
 
-const { posts, users, likes, comments } = schema;
+const { posts, users } = schema;
 
 export interface CreatePostInput {
 	content: string;
@@ -19,38 +20,21 @@ export interface UpdatePostInput {
 export interface GetPostsOptions {
 	limit?: number;
 	offset?: number;
-	userId?: string; // For checking if liked
+	userId?: string;
 }
 
-async function getPostCounts(postId: string, userId?: string) {
-	const likesResult = await db
-		.select({ count: sql<number>`count(*)` })
-		.from(likes)
-		.where(eq(likes.postId, postId))
-		.get();
-
-	const commentsResult = await db
-		.select({ count: sql<number>`count(*)` })
-		.from(comments)
-		.where(eq(comments.postId, postId))
-		.get();
-
-	let isLiked = false;
-	if (userId) {
-		const likeStatus = await db
-			.select()
-			.from(likes)
-			.where(and(eq(likes.postId, postId), eq(likes.userId, userId)))
-			.get();
-		isLiked = !!likeStatus;
-	}
-
-	return {
-		likeCount: likesResult?.count || 0,
-		commentCount: commentsResult?.count || 0,
-		isLiked,
-	};
-}
+const postSelectShape = {
+	id: posts.id,
+	content: posts.content,
+	createdAt: posts.createdAt,
+	updatedAt: posts.updatedAt,
+	author: {
+		id: users.id,
+		username: users.username,
+		displayName: users.displayName,
+		avatarUrl: users.avatarUrl,
+	},
+};
 
 export async function createPost(input: CreatePostInput) {
 	if (!input.content || input.content.length === 0) {
@@ -68,7 +52,6 @@ export async function createPost(input: CreatePostInput) {
 		authorId: input.authorId,
 	});
 
-	// Process mentions and create notifications
 	await processMentions(input.content, input.authorId, postId);
 
 	return { postId };
@@ -76,18 +59,7 @@ export async function createPost(input: CreatePostInput) {
 
 export async function getPost(postId: string, userId?: string) {
 	const post = await db
-		.select({
-			id: posts.id,
-			content: posts.content,
-			createdAt: posts.createdAt,
-			updatedAt: posts.updatedAt,
-			author: {
-				id: users.id,
-				username: users.username,
-				displayName: users.displayName,
-				avatarUrl: users.avatarUrl,
-			},
-		})
+		.select(postSelectShape)
 		.from(posts)
 		.leftJoin(users, eq(posts.authorId, users.id))
 		.where(eq(posts.id, postId))
@@ -97,7 +69,7 @@ export async function getPost(postId: string, userId?: string) {
 		throw new Error("Post not found");
 	}
 
-	const counts = await getPostCounts(postId, userId);
+	const counts = await loadPostCounts(postId, userId);
 
 	return {
 		...post,
@@ -124,7 +96,6 @@ export async function updatePost(input: UpdatePostInput) {
 		throw new Error("You can only edit your own posts");
 	}
 
-	// Check edit window (5 minutes)
 	const now = Date.now();
 	const postTime = post.createdAt.getTime();
 	if (now - postTime > 300000) {
@@ -163,32 +134,16 @@ export async function getPosts(options: GetPostsOptions = {}) {
 	const offset = options.offset || 0;
 
 	const result = await db
-		.select({
-			id: posts.id,
-			content: posts.content,
-			createdAt: posts.createdAt,
-			updatedAt: posts.updatedAt,
-			author: {
-				id: users.id,
-				username: users.username,
-				displayName: users.displayName,
-				avatarUrl: users.avatarUrl,
-			},
-		})
+		.select(postSelectShape)
 		.from(posts)
 		.leftJoin(users, eq(posts.authorId, users.id))
 		.orderBy(desc(posts.createdAt))
 		.limit(limit)
 		.offset(offset);
 
-	const postsWithCounts = await Promise.all(
-		result.map(async (post) => {
-			const counts = await getPostCounts(post.id, options.userId);
-			return { ...post, ...counts };
-		}),
-	);
-
-	return postsWithCounts;
+	const postIds = result.map((p) => p.id);
+	const countsMap = await batchLoadPostCounts(postIds, options.userId);
+	return attachPostCounts(result, countsMap);
 }
 
 export async function getUserPosts(username: string, userId?: string) {
@@ -199,29 +154,13 @@ export async function getUserPosts(username: string, userId?: string) {
 	}
 
 	const result = await db
-		.select({
-			id: posts.id,
-			content: posts.content,
-			createdAt: posts.createdAt,
-			updatedAt: posts.updatedAt,
-			author: {
-				id: users.id,
-				username: users.username,
-				displayName: users.displayName,
-				avatarUrl: users.avatarUrl,
-			},
-		})
+		.select(postSelectShape)
 		.from(posts)
 		.leftJoin(users, eq(posts.authorId, users.id))
 		.where(eq(posts.authorId, user.id))
 		.orderBy(desc(posts.createdAt));
 
-	const postsWithCounts = await Promise.all(
-		result.map(async (post) => {
-			const counts = await getPostCounts(post.id, userId);
-			return { ...post, ...counts };
-		}),
-	);
-
-	return postsWithCounts;
+	const postIds = result.map((p) => p.id);
+	const countsMap = await batchLoadPostCounts(postIds, userId);
+	return attachPostCounts(result, countsMap);
 }

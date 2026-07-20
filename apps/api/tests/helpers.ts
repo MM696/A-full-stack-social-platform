@@ -88,3 +88,13 @@ export async function createTestFollow(followerId: string, followingId: string):
 	});
 	return id;
 }
+
+export async function createTestBookmark(userId: string, postId: string): Promise<string> {
+	const id = generateId();
+	await db.insert(schema.bookmarks).values({
+		id,
+		userId,
+		postId,
+	});
+	return id;
+}

@@ -30,28 +30,25 @@ export async function getUser(username: string, requesterId?: string) {
 		throw new Error("User not found");
 	}
 
-	// Get follower count
-	const followerResult = await db
-		.select({ count: sql<number>`count(*)` })
-		.from(follows)
-		.where(eq(follows.followingId, user.id))
-		.get();
+	// Load all counts in parallel (fixed 3 queries — not N+1, but batched for efficiency)
+	const [followerResult, followingResult, postResult] = await Promise.all([
+		db
+			.select({ count: sql<number>`count(*)` })
+			.from(follows)
+			.where(eq(follows.followingId, user.id))
+			.get(),
+		db
+			.select({ count: sql<number>`count(*)` })
+			.from(follows)
+			.where(eq(follows.followerId, user.id))
+			.get(),
+		db
+			.select({ count: sql<number>`count(*)` })
+			.from(posts)
+			.where(eq(posts.authorId, user.id))
+			.get(),
+	]);
 
-	// Get following count
-	const followingResult = await db
-		.select({ count: sql<number>`count(*)` })
-		.from(follows)
-		.where(eq(follows.followerId, user.id))
-		.get();
-
-	// Get post count
-	const postResult = await db
-		.select({ count: sql<number>`count(*)` })
-		.from(posts)
-		.where(eq(posts.authorId, user.id))
-		.get();
-
-	// Check if requester is following this user
 	let isFollowing = false;
 	if (requesterId && requesterId !== user.id) {
 		const follow = await db
