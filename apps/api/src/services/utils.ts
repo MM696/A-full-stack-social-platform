@@ -11,8 +11,7 @@ export function generateId(): string {
 }
 
 /**
- * Legacy SHA-256 password hash (vulnerable — kept only for migration verification).
- * Used a static salt, making hashes deterministic and trivially crackable via rainbow tables.
+ * Legacy SHA-256 password hash (static salt). Kept for verifying and migrating older accounts.
  */
 export async function hashPasswordLegacy(password: string): Promise<string> {
 	const hash = createHash("sha256");
@@ -35,7 +34,8 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 /**
- * Verify password against hash. Supports legacy SHA-256 hashes for backwards-compatible migration.
+ * Verify a password against a stored hash. Legacy SHA-256 hashes are still accepted so
+ * existing accounts can sign in and be upgraded to bcrypt on successful login.
  */
 export async function verifyPassword(password: string, hashedPassword: string): Promise<boolean> {
 	if (isLegacyPasswordHash(hashedPassword)) {

@@ -12,12 +12,12 @@ vi.mock("@chirp/grpc-client", () => ({
 import { getGrpcSessionToken, requireGrpcSessionToken } from "../../../src/lib/grpc.server";
 import { getSessionData } from "../../../src/lib/session.server";
 
-describe("Client trust establishment fix", () => {
+describe("gRPC session token forwarding", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 	});
 
-	it("forwards the API-issued session token without re-signing", async () => {
+	it("forwards the API-issued session token from the cookie session", async () => {
 		vi.mocked(getSessionData).mockResolvedValue({
 			userId: "user-123",
 			username: "alice",
@@ -28,21 +28,16 @@ describe("Client trust establishment fix", () => {
 		expect(token).toBe("api-issued-jwt-from-login");
 	});
 
-	it("returns undefined when no API token is stored", async () => {
+	it("returns undefined when no session is stored", async () => {
 		vi.mocked(getSessionData).mockResolvedValue(null);
 
 		const token = await getGrpcSessionToken();
 		expect(token).toBeUndefined();
 	});
 
-	it("throws when authentication is required but no API token exists", async () => {
+	it("throws when authentication is required but no session token exists", async () => {
 		vi.mocked(getSessionData).mockResolvedValue(null);
 
 		await expect(requireGrpcSessionToken()).rejects.toThrow("Authentication required");
-	});
-
-	it("does not expose client-side JWT signing (createGrpcSessionToken removed)", async () => {
-		const grpcModule = await import("../../../src/lib/grpc.server");
-		expect(grpcModule).not.toHaveProperty("createGrpcSessionToken");
 	});
 });

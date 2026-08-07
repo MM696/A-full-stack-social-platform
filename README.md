@@ -1,20 +1,16 @@
-# Chirp - Social Media Platform
+# Chirp
 
-A Twitter-like social media platform built as a monorepo with TanStack Start, React 19, gRPC, StyleX, and SQLite.
-
-> NOTE: Task details are documented in TASK.md
+A Twitter-like social media platform built as a Turborepo monorepo with TanStack Start, React 19, gRPC, StyleX, and SQLite.
 
 ## Architecture
 
-Chirp is a full-stack monorepo application with:
-
-- **User App** (`apps/client-user`) - Consumer-facing social media application
-- **Admin App** (`apps/client-admin`) - Administrative dashboard for content moderation
-- **API Server** (`apps/api`) - gRPC-based backend service
+- **User App** (`apps/client-user`) — consumer-facing social client
+- **Admin App** (`apps/client-admin`) — moderation dashboard
+- **API Server** (`apps/api`) — gRPC backend
 
 ## Quick Start
 
-See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for setup, validation, and CI details.
+See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for full setup, validation, and CI details.
 
 ```bash
 # Install dependencies

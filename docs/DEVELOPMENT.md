@@ -7,7 +7,7 @@ Node.js 22+, pnpm 9 (`corepack enable`), Git.
 ## First-time setup
 
 ```bash
-git clone <repo-url> && cd llm-web-refactoring-test-MM696
+git clone <repo-url> && cd chirp
 corepack enable && pnpm install
 pnpm exec playwright install chromium
 pnpm run proto:generate
@@ -30,6 +30,7 @@ Seed logins: `alice@test.com` / `password123`, admin `admin@chirp.com` / `admin1
 
 ```bash
 pnpm run lint && pnpm run typecheck && pnpm run test:unit && pnpm run build
+pnpm run test:e2e     # Playwright (requires services or the e2e runner)
 pnpm exec turbo run build --affected   # changed packages + dependents only
 ```
 
@@ -37,7 +38,7 @@ Pre-commit: Biome on staged files + typecheck for affected packages.
 
 ## CI
 
-PRs run install → proto/routes generate → lint → typecheck → unit tests → build (`--affected`).
+PRs and pushes to `main` run install → proto/routes generate → lint → typecheck → unit tests → build (`--affected`).
 
 ## Reset
 

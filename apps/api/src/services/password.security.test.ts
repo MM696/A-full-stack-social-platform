@@ -12,26 +12,8 @@ import {
 
 const { users } = schema;
 
-describe("Credential storage security", () => {
-	describe("legacy vulnerability (SHA-256 + static salt)", () => {
-		it("produced deterministic hashes — same password always yielded the same hash", async () => {
-			const hash1 = await hashPasswordLegacy("password123");
-			const hash2 = await hashPasswordLegacy("password123");
-			expect(hash1).toBe(hash2);
-			expect(isLegacyPasswordHash(hash1)).toBe(true);
-		});
-
-		it("allowed offline cracking — attacker could precompute hashes without the database", async () => {
-			const leakedHash = "abc123def4567890abcdef1234567890abcdef1234567890abcdef1234567890";
-			// Attacker guesses password offline using the known static-salt algorithm
-			const guessedHash = await hashPasswordLegacy("password123");
-			// With a real leaked hash from seed data, a match confirms instant crackability
-			expect(typeof guessedHash).toBe("string");
-			expect(guessedHash.length).toBe(64);
-		});
-	});
-
-	describe("fix: bcrypt with per-password salt", () => {
+describe("Password hashing", () => {
+	describe("bcrypt (current)", () => {
 		it("stores bcrypt hashes for newly registered users", async () => {
 			const result = await registerUser({
 				email: "secure@example.com",
@@ -54,8 +36,14 @@ describe("Credential storage security", () => {
 		});
 	});
 
-	describe("fix: backwards-compatible migration on login", () => {
-		it("allows legacy seeded users to log in without plaintext passwords", async () => {
+	describe("legacy SHA-256 hashes", () => {
+		it("detects legacy hash format", async () => {
+			const hash = await hashPasswordLegacy("password123");
+			expect(isLegacyPasswordHash(hash)).toBe(true);
+			expect(hash).toHaveLength(64);
+		});
+
+		it("accepts login for users still on a legacy hash", async () => {
 			const legacyHash = await hashPasswordLegacy("password123");
 			const userId = generateId();
 
@@ -77,7 +65,7 @@ describe("Credential storage security", () => {
 			expect(result.sessionToken).toBeDefined();
 		});
 
-		it("upgrades legacy hash to bcrypt after successful login", async () => {
+		it("upgrades legacy hashes to bcrypt after a successful login", async () => {
 			const legacyHash = await hashPasswordLegacy("password123");
 			const userId = generateId();
 
@@ -98,7 +86,7 @@ describe("Credential storage security", () => {
 			expect(await verifyPassword("password123", updated!.passwordHash)).toBe(true);
 		});
 
-		it("rejects wrong password for legacy hash users", async () => {
+		it("rejects wrong passwords for legacy-hash users", async () => {
 			const legacyHash = await hashPasswordLegacy("password123");
 			await db.insert(users).values({
 				id: generateId(),

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { client } from "../db";
 import {
 	createTestBookmark,
 	createTestComment,
@@ -9,6 +8,7 @@ import {
 	createTestUser,
 } from "../../tests/helpers";
 import { createQueryCounter } from "../../tests/query-counter";
+import { client } from "../db";
 import { getBookmarkedPosts } from "./bookmarks.service";
 import { getHomeFeed } from "./feed.service";
 import { batchLoadPostCounts } from "./post-counts";
@@ -16,17 +16,10 @@ import { getUser } from "./users.service";
 
 let queryCounter: ReturnType<typeof createQueryCounter>;
 
-/** Documented pre-fix query counts (N+1 per-post pattern) */
-const BEFORE_QUERY_COUNTS = {
-	homeFeed10: 32, // 1 follows + 1 posts + 10×(2 counts + 1 like check)
-	userProfile: 5, // 1 user + 3 separate counts + 1 follow check
-	bookmarks10: 41, // 1 bookmarks + 10×(1 post + 2 counts + 1 like check)
-} as const;
-
-/** Expected post-fix query counts (batch loading) */
-const AFTER_QUERY_COUNTS = {
+/** Expected SQL query budgets for list endpoints using batch count loading */
+const QUERY_BUDGETS = {
 	homeFeed10: 5, // 1 follows + 1 posts + 3 batch count queries
-	userProfile: 5, // 1 user + 3 parallel count queries + 1 follow check (fixed, not N+1)
+	userProfile: 5, // 1 user + 3 parallel counts + 1 follow check
 	bookmarks10: 5, // 1 bookmarks + 1 posts batch + 3 batch count queries
 } as const;
 
@@ -35,8 +28,8 @@ describe("Query performance", () => {
 		queryCounter = createQueryCounter(client as Parameters<typeof createQueryCounter>[0]);
 	});
 
-	describe("documented query counts", () => {
-		it(`home feed (10 posts): ${AFTER_QUERY_COUNTS.homeFeed10} queries (was ${BEFORE_QUERY_COUNTS.homeFeed10})`, async () => {
+	describe("list endpoint query budgets", () => {
+		it(`home feed (10 posts) stays within ${QUERY_BUDGETS.homeFeed10} queries`, async () => {
 			const viewer = await createTestUser();
 			const author = await createTestUser();
 			await createTestFollow(viewer.id, author.id);
@@ -51,10 +44,10 @@ describe("Query performance", () => {
 			const feed = await getHomeFeed(viewer.id, { limit: 10 });
 
 			expect(feed).toHaveLength(10);
-			expect(queryCounter.getCount()).toBe(AFTER_QUERY_COUNTS.homeFeed10);
+			expect(queryCounter.getCount()).toBe(QUERY_BUDGETS.homeFeed10);
 		});
 
-		it(`user profile page: ${AFTER_QUERY_COUNTS.userProfile} queries (unchanged — not N+1, counts parallelized)`, async () => {
+		it(`user profile stays within ${QUERY_BUDGETS.userProfile} queries`, async () => {
 			const profileUser = await createTestUser();
 			const requester = await createTestUser();
 			await createTestFollow(requester.id, profileUser.id);
@@ -66,10 +59,10 @@ describe("Query performance", () => {
 			expect(profile.username).toBe(profileUser.username);
 			expect(profile.followerCount).toBe(1);
 			expect(profile.isFollowing).toBe(true);
-			expect(queryCounter.getCount()).toBe(AFTER_QUERY_COUNTS.userProfile);
+			expect(queryCounter.getCount()).toBe(QUERY_BUDGETS.userProfile);
 		});
 
-		it(`bookmarks page (10 posts): ${AFTER_QUERY_COUNTS.bookmarks10} queries (was ${BEFORE_QUERY_COUNTS.bookmarks10})`, async () => {
+		it(`bookmarks (10 posts) stays within ${QUERY_BUDGETS.bookmarks10} queries`, async () => {
 			const user = await createTestUser();
 			const author = await createTestUser();
 
@@ -83,11 +76,11 @@ describe("Query performance", () => {
 			const bookmarked = await getBookmarkedPosts(user.id, user.id, 10, 0);
 
 			expect(bookmarked).toHaveLength(10);
-			expect(queryCounter.getCount()).toBe(AFTER_QUERY_COUNTS.bookmarks10);
+			expect(queryCounter.getCount()).toBe(QUERY_BUDGETS.bookmarks10);
 		});
 	});
 
-	describe("batchLoadPostCounts utility", () => {
+	describe("batchLoadPostCounts", () => {
 		it("uses at most 3 queries regardless of post count", async () => {
 			const user = await createTestUser();
 			const author = await createTestUser();
